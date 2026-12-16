@@ -39,13 +39,15 @@ jobs:
             else
               node tools/update.js --url "$WASM_URL"
             fi
-          elif ls builds/*.wasm *.wasm >/dev/null 2>&1; then
-            f=$(ls -t builds/*.wasm *.wasm 2>/dev/null | head -1)
+          else
+            f=$(ls -t builds/*.wasm 2>/dev/null | head -1)
+            [ -z "$f" ] && f=$(ls -t *.wasm 2>/dev/null | head -1)
+            if [ -z "$f" ]; then
+              echo "no wasm_url given and no wasm in the repo - upload a client wasm (root or builds/) first"
+              exit 1
+            fi
             echo "using $f"
             node tools/update.js "$f"
-          else
-            echo "no wasm_url given and no builds/*.wasm in the repo - upload a client wasm under builds/ first"
-            exit 1
           fi
       - name: Commit
         run: |
