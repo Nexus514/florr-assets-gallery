@@ -321,7 +321,8 @@
 
   function start(assets, sprites) {
     var items = normalize(assets, sprites);
-    items.sort(function (a, b) { return a.n < b.n ? -1 : a.n > b.n ? 1 : 0; });
+    var coll = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+    items.sort(function (a, b) { return coll.compare(a.n, b.n); });
     var c = { f: 0, i: 0, s: 0, m: 0, p: 0 };
     items.forEach(function (it) { c[it.k] = (c[it.k] || 0) + 1; });
     document.getElementById('sub').textContent = 'build ' + assets.build + ' — ' + c.f + ' tiles · ' + c.i +
