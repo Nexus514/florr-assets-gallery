@@ -180,7 +180,7 @@
   apply();
   }
 
-  fetch('data/assets.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (d) {
+  fetch('data/assets.json?t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (d) {
     document.getElementById('sub').textContent = 'build ' + d.build + ' — ' + d.counts.files + ' files · ' + d.counts.inline +
       ' inline · ' + d.counts.shapes + ' shapes (' + d.items.length + ' cards)';
     build(d.items);
