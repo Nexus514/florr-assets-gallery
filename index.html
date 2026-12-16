@@ -22,6 +22,8 @@
   label.ctl { font-size:12px; color:var(--muted); display:flex; gap:5px; align-items:center; }
   select { font:inherit; font-size:12px; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:7px; padding:2px 5px; }
   #count { color:var(--muted); font-size:12px; margin-left:auto; }
+  #dlAll { border:1px solid var(--line); background:var(--card); color:var(--fg); border-radius:8px; padding:4px 10px; cursor:pointer; font:inherit; font-size:12px; }
+  #dlAll:hover { border-color:var(--muted); }
   main { display:grid; grid-template-columns:repeat(auto-fill,minmax(var(--size),1fr)); gap:10px; padding:14px 18px 40px; }
   figure { margin:0; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 8px 6px; display:flex; flex-direction:column; gap:6px; cursor:pointer; }
   figure:hover { border-color:var(--muted); }
@@ -74,6 +76,7 @@
       <select id="bg"><option value="">light</option><option value="dark">dark</option><option value="checker">checker</option></select>
     </label>
     <label class="ctl">size <input type="range" id="sz" min="56" max="320" value="120"></label>
+    <button id="dlAll" title="Download every file shown in this tab as a .zip">Download all (.zip)</button>
     <span id="count"></span>
   </div>
 </header>
@@ -318,6 +321,58 @@
   document.addEventListener('click', function (e) { if (!menu.contains(e.target)) closeMenu(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
   window.addEventListener('scroll', closeMenu, true);
+
+  // ---- minimal store-only ZIP writer + "download all" -----------------------
+  function crc32(u8) {
+    var crc = 0xffffffff;
+    for (var i = 0; i < u8.length; i++) {
+      crc ^= u8[i];
+      for (var k = 0; k < 8; k++) crc = (crc >>> 1) ^ (0xedb88320 & (-(crc & 1)));
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+  function makeZip(entries) {
+    var chunks = [], central = [], offset = 0;
+    function dv(n) { return new DataView(new ArrayBuffer(n)); }
+    entries.forEach(function (e) {
+      var name = e.nameBytes, data = e.data, crc = crc32(data);
+      var lh = dv(30);
+      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+      lh.setUint16(8, 0, true); lh.setUint16(10, 0, true); lh.setUint16(12, 0x21, true);
+      lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true);
+      lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+      chunks.push(new Uint8Array(lh.buffer), name, data);
+      var cd = dv(46);
+      cd.setUint32(0, 0x02014b50, true); cd.setUint16(4, 20, true); cd.setUint16(6, 20, true);
+      cd.setUint16(8, 0x0800, true); cd.setUint16(10, 0, true); cd.setUint16(12, 0, true); cd.setUint16(14, 0x21, true);
+      cd.setUint32(16, crc, true); cd.setUint32(20, data.length, true); cd.setUint32(24, data.length, true);
+      cd.setUint16(28, name.length, true); cd.setUint16(30, 0, true); cd.setUint16(32, 0, true);
+      cd.setUint16(34, 0, true); cd.setUint16(36, 0, true); cd.setUint32(38, 0, true);
+      cd.setUint32(42, offset, true);
+      central.push(new Uint8Array(cd.buffer), name);
+      offset += 30 + name.length + data.length;
+    });
+    var cdSize = 0; central.forEach(function (c) { cdSize += c.length; });
+    var eocd = dv(22);
+    eocd.setUint32(0, 0x06054b50, true); eocd.setUint16(4, 0, true); eocd.setUint16(6, 0, true);
+    eocd.setUint16(8, entries.length, true); eocd.setUint16(10, entries.length, true);
+    eocd.setUint32(12, cdSize, true); eocd.setUint32(16, offset, true); eocd.setUint16(20, 0, true);
+    return new Blob(chunks.concat(central, [new Uint8Array(eocd.buffer)]), { type: 'application/zip' });
+  }
+  document.getElementById('dlAll').addEventListener('click', function () {
+    var list = shown.slice();
+    if (!list.length) return;
+    var enc = new TextEncoder();
+    var entries = list.map(function (it) {
+      return { nameBytes: enc.encode(it.file), data: enc.encode(it.svg) };
+    });
+    var blob = makeZip(entries);
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'florr-assets-' + (kind === 'all' ? 'all' : kind) + '.zip';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+  });
 
   function start(assets, sprites) {
     var items = normalize(assets, sprites);
