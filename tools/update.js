@@ -1,0 +1,64 @@
+#!/usr/bin/env node
+'use strict';
+// Rebuilds data/assets.json from a florr.io client.wasm build.
+//
+//   node tools/update.js <file.wasm> [--build label] [--out data/assets.json]
+//   node tools/update.js --url https://florr.io/client.wasm [--build label]
+//
+// If --build is omitted the label comes from the filename (client_YYYY-MM-DD_HHMMSS.wasm
+// -> YYYY-MM-DD_HHMMSS); otherwise the UTC date is used.
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { extract } = require('./extract.js');
+
+const ROOT = path.resolve(__dirname, '..');
+
+function arg(name, dflt) {
+    const i = process.argv.indexOf(name);
+    return i >= 0 && i + 1 < process.argv.length ? process.argv[i + 1] : dflt;
+}
+
+async function main() {
+    const url = arg('--url', null);
+    let file = null;
+    if (!url) {
+        file = process.argv.slice(2).find(a => !a.startsWith('--') && process.argv[process.argv.indexOf(a) - 1] !== '--build' &&
+            process.argv[process.argv.indexOf(a) - 1] !== '--out');
+        if (!file) { console.error('usage: node tools/update.js <file.wasm> | --url <url> [--build label] [--out data/assets.json]'); process.exit(2); }
+    }
+    const out = path.resolve(ROOT, arg('--out', 'data/assets.json'));
+    let buf, label = arg('--build', null);
+    if (url) {
+        const r = await fetch(url);
+        if (!r.ok) throw new Error('fetch ' + url + ' -> HTTP ' + r.status);
+        buf = Buffer.from(await r.arrayBuffer());
+        if (!label) {
+            const m = /(\d{4}-\d{2}-\d{2}_\d{6})/.exec(url);
+            label = m ? m[1] : new Date().toISOString().slice(0, 10);
+        }
+    } else {
+        buf = fs.readFileSync(file);
+        if (!label) {
+            const m = /(\d{4}-\d{2}-\d{2}_\d{6})/.exec(path.basename(file));
+            label = m ? m[1] : new Date().toISOString().slice(0, 10);
+        }
+    }
+    const sha1 = crypto.createHash('sha1').update(buf).digest('hex');
+    const { counts, items } = extract(buf);
+    const prev = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, 'utf8')) : null;
+    const data = {
+        build: label,
+        sha1,
+        generated: new Date().toISOString(),
+        counts,
+        items,
+    };
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, JSON.stringify(data));
+    console.log('build ' + label + ' sha1 ' + sha1.slice(0, 12) + ' -> ' + path.relative(ROOT, out));
+    console.log(counts.files + ' files, ' + counts.inline + ' inline, ' + counts.shapes + ' shapes' +
+        (prev ? ' (was ' + prev.build + ': ' + prev.counts.files + '/' + prev.counts.inline + '/' + prev.counts.shapes + ')' : ''));
+}
+
+main().catch(e => { console.error(e.message); process.exit(1); });
