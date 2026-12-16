@@ -30,9 +30,17 @@ async function main() {
     const out = path.resolve(ROOT, arg('--out', 'data/assets.json'));
     let buf, label = arg('--build', null);
     if (url) {
-        const r = await fetch(url);
-        if (!r.ok) throw new Error('fetch ' + url + ' -> HTTP ' + r.status);
-        buf = Buffer.from(await r.arrayBuffer());
+        try {
+            const r = await fetch(url, {
+                headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+                    accept: '*/*', referer: 'https://florr.io/' }
+            });
+            if (!r.ok) throw new Error('fetch ' + url + ' -> HTTP ' + r.status);
+            buf = Buffer.from(await r.arrayBuffer());
+        } catch (e) {
+            if (process.argv.includes('--try')) { console.log('skip wasm update: ' + e.message); return; }
+            throw e;
+        }
         if (!label) {
             const m = /(\d{4}-\d{2}-\d{2}_\d{6})/.exec(url);
             label = m ? m[1] : new Date().toISOString().slice(0, 10);

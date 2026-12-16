@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       wasm_url:
-        description: "Optional URL to download client.wasm from (leave empty to use the newest builds/*.wasm in the repo)"
+        description: "Optional URL to download client.wasm from (leave empty: try florr.io, then use newest wasm in the repo)"
         required: false
         default: ""
       build:
@@ -15,6 +15,9 @@ on:
     paths:
       - "builds/*.wasm"
       - "*.wasm"
+      - ".github/workflows/update.yml"
+  schedule:
+    - cron: "17 5 * * *"
 
 permissions:
   contents: write
@@ -27,10 +30,11 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Rebuild data/assets.json
+      - name: Update from client.wasm
         env:
           WASM_URL: ${{ github.event.inputs.wasm_url }}
           BUILD: ${{ github.event.inputs.build }}
+          EVENT: ${{ github.event_name }}
         run: |
           set -e
           if [ -n "$WASM_URL" ]; then
@@ -42,21 +46,25 @@ jobs:
           else
             f=$(ls -t builds/*.wasm 2>/dev/null | head -1)
             [ -z "$f" ] && f=$(ls -t *.wasm 2>/dev/null | head -1)
-            if [ -z "$f" ]; then
-              echo "no wasm_url given and no wasm in the repo - upload a client wasm (root or builds/) first"
-              exit 1
+            if [ -n "$f" ] && [ "$EVENT" = "push" ]; then
+              echo "using $f"
+              node tools/update.js "$f"
+            else
+              # scheduled / manual run: best-effort fetch of the live client.wasm
+              # (florr.io answers 403 to runners when Cloudflare challenges it - the step then just skips)
+              node tools/update.js --try --url https://florr.io/client.wasm
             fi
-            echo "using $f"
-            node tools/update.js "$f"
           fi
+      - name: Scan mobs / petals svgs
+        run: node tools/scan_sprites.js
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/assets.json
+          git add data/assets.json data/sprites.json
           if git diff --cached --quiet; then
             echo "no change"
           else
-            git commit -m "Update assets for $(node -p "require('./data/assets.json').build")"
+            git commit -m "Update assets data"
             git push
           fi
