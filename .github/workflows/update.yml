@@ -55,7 +55,7 @@ jobs:
               node tools/update.js --try --url https://florr.io/client.wasm
             fi
           fi
-      - name: Scan mobs / petals svgs (add new, refresh changed, drop removed)
+      - name: Scan mobs / petals svgs (GET-based: add new, refresh changed, drop removed; guarded)
         run: node tools/scan_sprites.js
       - name: Commit
         run: |
