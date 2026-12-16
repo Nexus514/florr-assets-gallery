@@ -14,6 +14,7 @@ on:
   push:
     paths:
       - "builds/*.wasm"
+      - "*.wasm"
 
 permissions:
   contents: write
@@ -38,8 +39,8 @@ jobs:
             else
               node tools/update.js --url "$WASM_URL"
             fi
-          elif ls builds/*.wasm >/dev/null 2>&1; then
-            f=$(ls -t builds/*.wasm | head -1)
+          elif ls builds/*.wasm *.wasm >/dev/null 2>&1; then
+            f=$(ls -t builds/*.wasm *.wasm 2>/dev/null | head -1)
             echo "using $f"
             node tools/update.js "$f"
           else
