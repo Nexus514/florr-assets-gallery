@@ -14,13 +14,15 @@ tools/update.js     client.wasm -> data/assets.json
 
 ## Updating for a new build
 
-**From GitHub (no local tools needed):** Actions → *Update assets* → *Run workflow*,
-leave `wasm_url` as `https://florr.io/client.wasm` (or paste another URL) → the action
-downloads the wasm, rebuilds `data/assets.json` and commits it. The Pages site then
-shows the new build.
+**From GitHub (no local tools needed):** download `client.wasm` in the browser (the
+live florr.io is behind Cloudflare and refuses the runner's automated request), then
+repo → *Add file* → *Upload files* → drop it as `builds/client_YYYY-MM-DD_HHMMSS.wasm`
+→ *Commit changes*. The push triggers *Update assets*, which rebuilds
+`data/assets.json` from the newest `builds/*.wasm` and commits it.
 
-Alternatively commit a wasm as `builds/client_YYYY-MM-DD_HHMMSS.wasm` and push — the
-same workflow picks up the newest `builds/*.wasm`.
+*Actions → Update assets → Run workflow* still works too: give `wasm_url` (any URL the
+runner can download without a challenge, e.g. a link you host) or leave it empty to
+use the newest `builds/*.wasm` already in the repo.
 
 **Locally:**
 

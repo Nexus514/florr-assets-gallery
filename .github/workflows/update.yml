@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       wasm_url:
-        description: "URL of client.wasm (default: https://florr.io/client.wasm)"
+        description: "Optional URL to download client.wasm from (leave empty to use the newest builds/*.wasm in the repo)"
         required: false
-        default: "https://florr.io/client.wasm"
+        default: ""
       build:
         description: "Build label (leave empty to take it from the file name / date)"
         required: false
@@ -22,10 +22,10 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
       - name: Rebuild data/assets.json
         env:
           WASM_URL: ${{ github.event.inputs.wasm_url }}
@@ -38,9 +38,13 @@ jobs:
             else
               node tools/update.js --url "$WASM_URL"
             fi
-          else
+          elif ls builds/*.wasm >/dev/null 2>&1; then
             f=$(ls -t builds/*.wasm | head -1)
+            echo "using $f"
             node tools/update.js "$f"
+          else
+            echo "no wasm_url given and no builds/*.wasm in the repo - upload a client wasm under builds/ first"
+            exit 1
           fi
       - name: Commit
         run: |
