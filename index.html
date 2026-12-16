@@ -155,7 +155,7 @@
       out.push({ k: 'm', n: 'mob ' + m.id + ' · ' + m.sid, payload: m.svg, svg: m.svg, file: 'mobs/' + m.id + '.svg' });
     });
     (sprites.petals || []).forEach(function (p) {
-      out.push({ k: 'p', n: 'petal ' + p.id + ' · ' + p.sid + ' · ' + p.rarityName, payload: p.svg, svg: p.svg, file: 'petals/' + p.id + '_' + p.rarity + '.svg' });
+      out.push({ k: 'p', n: 'petal ' + p.id + ' · ' + p.sid + ' · ' + p.rarityName, payload: p.svg, svg: p.svg, file: p.path || ('petals/' + p.id + '_' + p.rarity + '.svg') });
     });
     return out;
   }
