@@ -63,7 +63,7 @@
   <div class="bar">
     <div class="tabs" id="tabs">
       <button data-k="all" class="on">All</button>
-      <button data-k="f">Files</button>
+      <button data-k="f">Tiles</button>
       <button data-k="i">Inline</button>
       <button data-k="s">Shapes</button>
       <button data-k="m">Mobs</button>
@@ -144,12 +144,27 @@
     return '<svg class="shape" viewBox="' + vb + '" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"><path d="' + esc(d) + '"/></svg>';
   };
 
+  // SVG documents reuse ids (clipPath "a", "b", ...) - inline copies in one page
+  // collide, so every inserted copy gets its own id prefix.
+  var _uid = 0;
+  function uniqueSvg(svg) {
+    if (svg.indexOf('id="') < 0) return svg;
+    var p = '_u' + (++_uid) + '_';
+    var s = svg.replace(/\bid="([^"]+)"/g, function (m, id) { return 'id="' + p + id + '"'; });
+    s = s.replace(/url\(#([^)]+)\)/g, function (m, id) { return 'url(#' + p + id + ')'; });
+    s = s.replace(/\b(href|xlink:href)="#([^"]+)"/g, function (m, a, id) { return a + '="#' + p + id + '"'; });
+    return s;
+  }
+
   // normalize every item to { k, n, tagText, svg, payload, file }
   function normalize(assets, sprites) {
     var out = [];
     assets.items.forEach(function (it) {
-      if (it.k === 's') out.push({ k: 's', n: it.n, payload: it.d, svg: svgOfShape(it.d), file: it.n.replace(/ /g, '_') + '.svg' });
-      else out.push({ k: it.k, n: it.n, payload: it.s, svg: it.s, file: it.k === 'i' ? it.n.replace(/ /g, '_') + '.svg' : it.n });
+      if (it.k === 's') { out.push({ k: 's', n: it.n, payload: it.d, svg: svgOfShape(it.d), file: it.n.replace(/ /g, '_') + '.svg' }); return; }
+      var kk = it.k;
+      if (kk === 'f' && it.n.indexOf('mobs/') === 0) kk = 'm';
+      else if (kk === 'f' && it.n.indexOf('petals/') === 0) kk = 'p';
+      out.push({ k: kk, n: it.n, payload: it.s, svg: it.s, file: it.k === 'i' ? it.n.replace(/ /g, '_') + '.svg' : it.n });
     });
     (sprites.mobs || []).forEach(function (m) {
       var nm = 'mobs/' + m.id + '.svg';
@@ -162,7 +177,7 @@
     return out;
   }
 
-  var TAGS = { f: 'file', i: 'inline', s: 'shape', m: 'mob', p: 'petal' };
+  var TAGS = { f: 'tile', i: 'inline', s: 'shape', m: 'mob', p: 'petal' };
 
   var grid = document.getElementById('grid');
   var q = document.getElementById('q');
@@ -201,7 +216,7 @@
   function showModal(it) {
     curIdx = shown.indexOf(it);
     mHead.innerHTML = '<span class="tag ' + it.k + '">' + TAGS[it.k] + '</span>' + esc(it.n);
-    mStage.innerHTML = it.svg;
+    mStage.innerHTML = uniqueSvg(it.svg);
     modal.classList.add('on');
     modal.setAttribute('aria-hidden', 'false');
   }
@@ -223,7 +238,7 @@
       var fig = document.createElement('figure');
       var art = document.createElement('div');
       art.className = 'art';
-      art.innerHTML = it.svg;
+      art.innerHTML = uniqueSvg(it.svg);
       if (it.k !== 's') {
         var svg = art.querySelector('svg');
         if (svg) {
@@ -306,9 +321,10 @@
 
   function start(assets, sprites) {
     var items = normalize(assets, sprites);
-    document.getElementById('sub').textContent = 'build ' + assets.build + ' — ' + assets.counts.files + ' files · ' +
-      assets.counts.inline + ' inline · ' + assets.counts.shapes + ' shapes · ' +
-      ((sprites.mobs || []).length) + ' mobs · ' + ((sprites.petals || []).length) + ' petal sprites (' + items.length + ' cards)';
+    var c = { f: 0, i: 0, s: 0, m: 0, p: 0 };
+    items.forEach(function (it) { c[it.k] = (c[it.k] || 0) + 1; });
+    document.getElementById('sub').textContent = 'build ' + assets.build + ' — ' + c.f + ' tiles · ' + c.i +
+      ' inline · ' + c.s + ' shapes · ' + c.m + ' mobs · ' + c.p + ' petals (' + items.length + ' cards)';
     build(items);
     apply();
   }
