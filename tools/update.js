@@ -55,6 +55,10 @@ async function main() {
     const sha1 = crypto.createHash('sha1').update(buf).digest('hex');
     const { counts, items } = extract(buf);
     const prev = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, 'utf8')) : null;
+    if (prev && prev.sha1 === sha1 && JSON.stringify(prev.items) === JSON.stringify(items)) {
+        console.log('assets unchanged (' + prev.build + ')');
+        return;
+    }
     const data = {
         build: label,
         sha1,
