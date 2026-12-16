@@ -215,7 +215,7 @@
 
   function showModal(it) {
     curIdx = shown.indexOf(it);
-    mHead.innerHTML = '<span class="tag ' + it.k + '">' + TAGS[it.k] + '</span>' + esc(it.n);
+    mHead.innerHTML = esc(it.n);
     mStage.innerHTML = uniqueSvg(it.svg);
     modal.classList.add('on');
     modal.setAttribute('aria-hidden', 'false');
@@ -248,7 +248,7 @@
         }
       }
       var cap = document.createElement('figcaption');
-      cap.innerHTML = '<span class="tag ' + it.k + '">' + TAGS[it.k] + '</span><b>' + esc(it.n) + '</b>';
+      cap.innerHTML = '<b>' + esc(it.n) + '</b>';
       fig.appendChild(art); fig.appendChild(cap);
       fig.dataset.k = it.k; fig.dataset.name = it.n.toLowerCase();
       fig._it = it;
