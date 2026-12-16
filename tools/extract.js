@@ -199,7 +199,7 @@ function buildShapes(b, from, to, assets, inline) {
         if (len >= 9 && len <= 20000 && (b[i] === 0x4d || b[i] === 0x6d) &&
             !covered(i) && '-0123456789. ,'.indexOf(String.fromCharCode(b[i + 1])) >= 0 &&
             isPathText(b, i, len)) {
-            out.push({ name: 'shape ' + out.length + 1, at: i, len: len });
+            out.push({ name: 'shape ' + (out.length + 1), at: i, len: len });
         }
         i = e + 1;
     }
