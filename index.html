@@ -152,10 +152,12 @@
       else out.push({ k: it.k, n: it.n, payload: it.s, svg: it.s, file: it.k === 'i' ? it.n.replace(/ /g, '_') + '.svg' : it.n });
     });
     (sprites.mobs || []).forEach(function (m) {
-      out.push({ k: 'm', n: 'mob ' + m.id + ' · ' + m.sid, payload: m.svg, svg: m.svg, file: 'mobs/' + m.id + '.svg' });
+      var nm = 'mobs/' + m.id + '.svg';
+      out.push({ k: 'm', n: nm, payload: m.svg, svg: m.svg, file: nm });
     });
     (sprites.petals || []).forEach(function (p) {
-      out.push({ k: 'p', n: 'petal ' + p.id + ' · ' + p.sid + ' · ' + p.rarityName, payload: p.svg, svg: p.svg, file: p.path || ('petals/' + p.id + '_' + p.rarity + '.svg') });
+      var nm = p.path || ('petals/' + p.id + (p.rarity ? '_' + p.rarity : '') + '.svg');
+      out.push({ k: 'p', n: nm, payload: p.svg, svg: p.svg, file: nm });
     });
     return out;
   }
