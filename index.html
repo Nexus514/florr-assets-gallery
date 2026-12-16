@@ -175,7 +175,7 @@
     });
     (sprites.petals || []).forEach(function (p) {
       var nm = p.path || ('petals/' + p.id + (p.rarity ? '_' + p.rarity : '') + '.svg');
-      out.push({ k: 'p', n: nm, payload: p.svg, svg: p.svg, file: nm });
+      out.push({ k: 'p', n: nm, pid: p.id, pr: p.rarity || 0, payload: p.svg, svg: p.svg, file: nm });
     });
     return out;
   }
@@ -377,7 +377,10 @@
   function start(assets, sprites) {
     var items = normalize(assets, sprites);
     var coll = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
-    items.sort(function (a, b) { return coll.compare(a.n, b.n); });
+    items.forEach(function (it) {
+      it._k = (it.k === 'p' && it.pid !== undefined) ? 'petals/' + ('00000' + it.pid).slice(-5) + '_' + ('0' + it.pr).slice(-2) : it.n;
+    });
+    items.sort(function (a, b) { return coll.compare(a._k, b._k); });
     var c = { f: 0, i: 0, s: 0, m: 0, p: 0 };
     items.forEach(function (it) { c[it.k] = (c[it.k] || 0) + 1; });
     document.getElementById('sub').textContent = 'build ' + assets.build + ' — ' + c.f + ' tiles · ' + c.i +
