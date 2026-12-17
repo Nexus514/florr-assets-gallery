@@ -32,6 +32,9 @@
   body.checker #modal .stage { background-color:var(--card); background-image:linear-gradient(45deg,#ddd 25%,transparent 25%),linear-gradient(-45deg,#ddd 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#ddd 75%),linear-gradient(-45deg,transparent 75%,#ddd 75%); background-size:16px 16px; background-position:0 0,0 8px,8px -8px,-8px 0; }
   .art svg { width:100%; height:100%; max-width:100%; max-height:100%; }
   .art svg.shape path { fill:currentColor; }
+  .art.aud .note { font-size:38px; color:var(--muted); }
+  #modal .stage audio { width:min(70vw,460px); }
+  #modal .stage .ameta { color:var(--muted); font-size:12px; }
   figcaption { font-size:11px; word-break:break-all; color:var(--muted); }
   figcaption b { color:var(--fg); font-weight:600; }
   .tag { display:inline-block; font-size:10px; text-transform:uppercase; letter-spacing:.04em; border:1px solid var(--line); border-radius:4px; padding:0 4px; margin-right:4px; vertical-align:1px; }
@@ -71,6 +74,7 @@
       <button data-k="s">Shapes</button>
       <button data-k="m">Mobs</button>
       <button data-k="p">Petals</button>
+      <button data-k="a">Audio</button>
     </div>
     <input type="search" id="q" placeholder="filter…">
     <label class="ctl">bg
@@ -161,7 +165,7 @@
   }
 
   // normalize every item to { k, n, tagText, svg, payload, file }
-  function normalize(assets, sprites) {
+  function normalize(assets, sprites, audio) {
     var out = [];
     assets.items.forEach(function (it) {
       if (it.k === 's') { out.push({ k: 's', n: it.n, payload: it.d, svg: svgOfShape(it.d), file: it.n.replace(/ /g, '_') + '.svg' }); return; }
@@ -178,10 +182,19 @@
       var nm = p.path || ('petals/' + p.id + (p.rarity ? '_' + p.rarity : '') + '.svg');
       out.push({ k: 'p', n: nm, pid: p.id, pr: p.rarity || 0, payload: p.svg, svg: p.svg, file: nm });
     });
+    ((audio && audio.tracks) || []).forEach(function (t) {
+      var nm = 'audio/' + t.name + '.mp3';
+      var meta = [];
+      if (t.vol !== undefined) meta.push('vol ' + t.vol);
+      if (t.cooldown !== undefined) meta.push('cooldown ' + t.cooldown);
+      if (t.jitter !== undefined) meta.push('pitch jitter ' + t.jitter);
+      if (t.bytes !== undefined) meta.push(t.bytes + ' B');
+      out.push({ k: 'a', n: nm, payload: nm, svg: null, file: nm, meta: meta.join(' · ') });
+    });
     return out;
   }
 
-  var TAGS = { f: 'tile', i: 'inline', s: 'shape', m: 'mob', p: 'petal' };
+  var TAGS = { f: 'tile', i: 'inline', s: 'shape', m: 'mob', p: 'petal', a: 'audio' };
 
   var grid = document.getElementById('grid');
   var q = document.getElementById('q');
@@ -192,6 +205,12 @@
   var shown = [];
 
   function download(it) {
+    if (it.k === 'a') {
+      var a = document.createElement('a');
+      a.href = it.file; a.download = it.file.split('/').pop();
+      document.body.appendChild(a); a.click(); a.remove();
+      return;
+    }
     var blob = new Blob([it.svg], { type: 'image/svg+xml' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -220,7 +239,16 @@
   function showModal(it) {
     curIdx = shown.indexOf(it);
     mHead.innerHTML = esc(it.n);
-    mStage.innerHTML = uniqueSvg(it.svg);
+    document.getElementById('mDl').textContent = it.k === 'a' ? 'Download .mp3' : 'Download .svg';
+    document.getElementById('mCopy').textContent = it.k === 'a' ? 'Copy URL' : 'Copy SVG';
+    document.getElementById('mCopyD').textContent = it.k === 'a' ? 'Copy path' : 'Copy path/data';
+    if (it.k === 'a') {
+      mStage.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:10px">' +
+        '<audio controls autoplay src="' + esc(it.file) + '"></audio>' +
+        (it.meta ? '<div class="ameta">' + esc(it.meta) + '</div>' : '') + '</div>';
+    } else {
+      mStage.innerHTML = uniqueSvg(it.svg);
+    }
     modal.classList.add('on');
     modal.setAttribute('aria-hidden', 'false');
   }
@@ -242,8 +270,13 @@
       var fig = document.createElement('figure');
       var art = document.createElement('div');
       art.className = 'art';
-      art.innerHTML = uniqueSvg(it.svg);
-      if (it.k !== 's') {
+      if (it.k === 'a') {
+        art.className = 'art aud';
+        art.innerHTML = '<div class="note">♪</div>';
+      } else {
+        art.innerHTML = uniqueSvg(it.svg);
+      }
+      if (it.k !== 's' && it.k !== 'a') {
         var svg = art.querySelector('svg');
         if (svg) {
           svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
@@ -291,8 +324,8 @@
   document.getElementById('mPrev').addEventListener('click', function () { stepModal(-1); });
   document.getElementById('mNext').addEventListener('click', function () { stepModal(1); });
   document.getElementById('mDl').addEventListener('click', function () { if (shown[curIdx]) download(shown[curIdx]); });
-  document.getElementById('mCopy').addEventListener('click', function () { if (shown[curIdx]) copy(shown[curIdx].svg, 'SVG'); });
-  document.getElementById('mCopyD').addEventListener('click', function () { if (shown[curIdx]) copy(shown[curIdx].payload, 'data'); });
+  document.getElementById('mCopy').addEventListener('click', function () { var it = shown[curIdx]; if (it) copy(it.k === 'a' ? it.file : it.svg, it.k === 'a' ? 'URL' : 'SVG'); });
+  document.getElementById('mCopyD').addEventListener('click', function () { var it = shown[curIdx]; if (it) copy(it.k === 'a' ? it.n : it.payload, it.k === 'a' ? 'path' : 'data'); });
   document.addEventListener('keydown', function (e) {
     if (!modal.classList.contains('on')) return;
     if (e.key === 'Escape') { closeModal(); e.preventDefault(); }
@@ -305,6 +338,9 @@
   var menuIt = null;
   function openMenu(x, y, it) {
     menuIt = it;
+    menu.querySelector('[data-a="dl"]').textContent = it.k === 'a' ? 'Download .mp3' : 'Download .svg';
+    menu.querySelector('[data-a="copy"]').textContent = it.k === 'a' ? 'Copy URL' : 'Copy SVG';
+    menu.querySelector('[data-a="copyd"]').textContent = it.k === 'a' ? 'Copy path' : 'Copy path/data';
     menu.style.display = 'block';
     menu.style.left = Math.min(x, window.innerWidth - 200) + 'px';
     menu.style.top = Math.min(y, window.innerHeight - 150) + 'px';
@@ -315,8 +351,8 @@
     var it = menuIt, a = b.dataset.a;
     closeMenu();
     if (a === 'dl') download(it);
-    else if (a === 'copy') copy(it.svg, 'SVG');
-    else if (a === 'copyd') copy(it.payload, 'data');
+    else if (a === 'copy') copy(it.k === 'a' ? it.file : it.svg, it.k === 'a' ? 'URL' : 'SVG');
+    else if (a === 'copyd') copy(it.k === 'a' ? it.n : it.payload, it.k === 'a' ? 'path' : 'data');
     else if (a === 'focus') showModal(it);
   });
   document.addEventListener('click', function (e) { if (!menu.contains(e.target)) closeMenu(); });
@@ -364,36 +400,44 @@
     var list = shown.slice();
     if (!list.length) return;
     var enc = new TextEncoder();
-    var entries = list.map(function (it) {
-      return { nameBytes: enc.encode(it.file), data: enc.encode(it.svg) };
-    });
+    Promise.all(list.map(function (it) {
+      if (it.k === 'a') {
+        return fetch(it.file).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status + ' for ' + it.file); return r.arrayBuffer(); })
+          .then(function (ab) { return { nameBytes: enc.encode(it.file), data: new Uint8Array(ab) }; });
+      }
+      return Promise.resolve({ nameBytes: enc.encode(it.file), data: enc.encode(it.svg) });
+    })).then(function (entries) { zipAndSave(entries); })
+      .catch(function (e) { alert('Download failed: ' + e.message); });
+  });
+  function zipAndSave(entries) {
     var blob = makeZip(entries);
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'florr-assets-' + (kind === 'all' ? 'all' : kind) + '.zip';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
-  });
+  }
 
-  function start(assets, sprites) {
-    var items = normalize(assets, sprites);
+  function start(assets, sprites, audio) {
+    var items = normalize(assets, sprites, audio);
     var coll = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
     items.forEach(function (it) {
       it._k = (it.k === 'p' && it.pid !== undefined) ? 'petals/' + ('00000' + it.pid).slice(-5) + '_' + ('0' + it.pr).slice(-2) : it.n;
     });
     items.sort(function (a, b) { return coll.compare(a._k, b._k); });
-    var c = { f: 0, i: 0, s: 0, m: 0, p: 0 };
+    var c = { f: 0, i: 0, s: 0, m: 0, p: 0, a: 0 };
     items.forEach(function (it) { c[it.k] = (c[it.k] || 0) + 1; });
     document.getElementById('sub').textContent = 'build ' + assets.build + ' — ' + c.f + ' tiles · ' + c.i +
-      ' inline · ' + c.s + ' shapes · ' + c.m + ' mobs · ' + c.p + ' petals (' + items.length + ' cards)';
+      ' inline · ' + c.s + ' shapes · ' + c.m + ' mobs · ' + c.p + ' petals · ' + c.a + ' audio (' + items.length + ' cards)';
     build(items);
     apply();
   }
 
   Promise.all([
     fetch('data/assets.json?t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('assets.json HTTP ' + r.status); return r.json(); }),
-    fetch('data/sprites.json?t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('sprites.json HTTP ' + r.status); return r.json(); })
-  ]).then(function (all) { start(all[0], all[1]); })
+    fetch('data/sprites.json?t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('sprites.json HTTP ' + r.status); return r.json(); }),
+    fetch('data/audio.json?t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('audio.json HTTP ' + r.status); return r.json(); })
+  ]).then(function (all) { start(all[0], all[1], all[2]); })
     .catch(function (e) { document.getElementById('sub').textContent = 'could not load data — ' + e.message; });
 })();
 </script>
