@@ -33,6 +33,7 @@
   .art svg { width:100%; height:100%; max-width:100%; max-height:100%; }
   .art svg.shape path { fill:currentColor; }
   .art.aud .note { font-size:38px; color:var(--muted); }
+  .sechead { grid-column:1/-1; font-size:12px; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); border-bottom:1px solid var(--line); padding:8px 2px 3px; }
   #modal .stage audio { width:min(70vw,460px); }
   #modal .stage .ameta { color:var(--muted); font-size:12px; }
   figcaption { font-size:11px; word-break:break-all; color:var(--muted); }
@@ -185,11 +186,12 @@
     ((audio && audio.tracks) || []).forEach(function (t) {
       var nm = 'audio/' + t.name + '.mp3';
       var meta = [];
+      if (t.catName) meta.push(t.catName);
       if (t.vol !== undefined) meta.push('vol ' + t.vol);
       if (t.cooldown !== undefined) meta.push('cooldown ' + t.cooldown);
       if (t.jitter !== undefined) meta.push('pitch jitter ' + t.jitter);
       if (t.bytes !== undefined) meta.push(t.bytes + ' B');
-      out.push({ k: 'a', n: nm, payload: nm, svg: null, file: nm, meta: meta.join(' · ') });
+      out.push({ k: 'a', n: nm, payload: nm, svg: null, file: nm, meta: meta.join(' · '), cat: t.cat || 99, catName: t.catName || 'Other' });
     });
     return out;
   }
@@ -264,9 +266,21 @@
     showModal(shown[n]);
   }
 
+  var sections = [];
   function build(items) {
     shown = items;
+    var curCat = null, sec = null;
     items.forEach(function (it, idx) {
+      if (it.k === 'a' && it.cat !== curCat) {
+        curCat = it.cat;
+        var hd = document.createElement('div');
+        hd.className = 'sechead';
+        hd.textContent = it.catName || 'Audio';
+        grid.appendChild(hd);
+        sec = { hd: hd, items: [] };
+        sections.push(sec);
+      } else if (it.k !== 'a') { curCat = null; sec = null; }
+      if (sec) sec.items.push(it);
       var fig = document.createElement('figure');
       var art = document.createElement('div');
       art.className = 'art';
@@ -304,8 +318,14 @@
       var f = cards[i];
       var ok = (kind === 'all' || f.dataset.k === kind) && (!term || f.dataset.name.indexOf(term) >= 0);
       f.style.display = ok ? '' : 'none';
+      f._it._vis = ok;
       if (ok) { n++; list.push(f._it); }
     }
+    sections.forEach(function (s) {
+      var any = false;
+      for (var i = 0; i < s.items.length; i++) if (s.items[i]._vis) { any = true; break; }
+      s.hd.style.display = (kind === 'a' && any) ? '' : 'none';
+    });
     shown = list;
     count.textContent = n + ' / ' + cards.length + ' shown';
   }
@@ -422,7 +442,9 @@
     var items = normalize(assets, sprites, audio);
     var coll = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
     items.forEach(function (it) {
-      it._k = (it.k === 'p' && it.pid !== undefined) ? 'petals/' + ('00000' + it.pid).slice(-5) + '_' + ('0' + it.pr).slice(-2) : it.n;
+      if (it.k === 'a') it._k = 'audio/' + ('00' + it.cat).slice(-2) + '/' + it.n;
+      else if (it.k === 'p' && it.pid !== undefined) it._k = 'petals/' + ('00000' + it.pid).slice(-5) + '_' + ('0' + it.pr).slice(-2);
+      else it._k = it.n;
     });
     items.sort(function (a, b) { return coll.compare(a._k, b._k); });
     var c = { f: 0, i: 0, s: 0, m: 0, p: 0, a: 0 };
