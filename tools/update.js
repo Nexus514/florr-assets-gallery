@@ -23,8 +23,14 @@ async function main() {
     const url = arg('--url', null);
     let file = null;
     if (!url) {
-        file = process.argv.slice(2).find(a => !a.startsWith('--') && process.argv[process.argv.indexOf(a) - 1] !== '--build' &&
-            process.argv[process.argv.indexOf(a) - 1] !== '--out');
+        const args = process.argv.slice(2);
+        for (let i = 0; i < args.length; i++) {
+            const a = args[i];
+            if (a === '--build' || a === '--out') { i++; continue; }
+            if (a.startsWith('--')) continue;
+            file = a;
+            break;
+        }
         if (!file) { console.error('usage: node tools/update.js <file.wasm> | --url <url> [--build label] [--out data/assets.json]'); process.exit(2); }
     }
     const out = path.resolve(ROOT, arg('--out', 'data/assets.json'));

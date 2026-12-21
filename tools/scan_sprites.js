@@ -17,13 +17,17 @@ const BASE = 'https://florr.io';
 const RARITY = ['Common', 'Unusual', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Ultra', 'Super', 'Eternal', 'Unique'];
 const MAX_ID = 200;
 
+const stats = new Map();
+function bump(k) { stats.set(k, (stats.get(k) || 0) + 1); }
+
 async function getText(u) {
     try {
         const r = await fetch(u);
+        bump(String(r.status));
         if (r.status !== 200) return null;
         const t = await r.text();
         return /^\s*<svg/i.test(t) ? t : null;
-    } catch (e) { return null; }
+    } catch (e) { bump('err'); return null; }
 }
 async function pool(items, worker, n) {
     let i = 0;
@@ -46,7 +50,8 @@ async function main() {
     const exM = cur.mobs.length, exP = cur.petals.length;
     const tot = exM + exP, got = mText.size + pText.size;
     if (tot > 0 && got < tot / 2) {
-        console.log('scan looks blocked: only ' + got + ' of ' + tot + ' known files reachable - leaving sprites.json unchanged');
+        const summary = Array.from(stats.entries()).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ':' + v).join(', ');
+        console.log('scan looks blocked: only ' + got + ' of ' + tot + ' known files reachable [' + summary + '] - leaving sprites.json unchanged');
         return;
     }
 

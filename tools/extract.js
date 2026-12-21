@@ -15,6 +15,17 @@ function uleb(d, i) {
     }
 }
 
+function sleb(d, i) {
+    let r = 0, s = 0, x;
+    do {
+        x = d[i++];
+        r |= (x & 0x7f) << s;
+        s += 7;
+    } while (x & 0x80);
+    if (s < 32 && (x & 0x40)) r |= (-1 << s);
+    return [r >>> 0, i];
+}
+
 function sectionRange(d, want) {
     let p = 8;
     while (p < d.length) {
@@ -43,8 +54,8 @@ function segments(d) {
         } else if (flags === 0 || flags === 2) {
             if (flags === 2) p = uleb(d, p)[1];
             if (d[p] !== 0x41) return null;
-            [base, p] = uleb(d, p + 1);
-            p++;
+            [base, p] = sleb(d, p + 1);
+            if (d[p++] !== 0x0b) return null;
         } else return null;
         let len; [len, p] = uleb(d, p);
         if (inMem) segs.push([base, len, p]);
