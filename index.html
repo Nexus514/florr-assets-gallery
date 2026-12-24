@@ -30,7 +30,7 @@
   .art { height:var(--size); display:flex; align-items:center; justify-content:center; overflow:hidden; }
   body.checker figure { background-image:linear-gradient(45deg,#ddd 25%,transparent 25%),linear-gradient(-45deg,#ddd 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#ddd 75%),linear-gradient(-45deg,transparent 75%,#ddd 75%); background-size:16px 16px; background-position:0 0,0 8px,8px -8px,-8px 0; }
   body.checker #modal .stage { background-color:var(--card); background-image:linear-gradient(45deg,#ddd 25%,transparent 25%),linear-gradient(-45deg,#ddd 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#ddd 75%),linear-gradient(-45deg,transparent 75%,#ddd 75%); background-size:16px 16px; background-position:0 0,0 8px,8px -8px,-8px 0; }
-  .art svg { width:100%; height:100%; max-width:100%; max-height:100%; }
+  .art svg, .art img { width:100%; height:100%; max-width:100%; max-height:100%; object-fit:contain; }
   .art svg.shape path { fill:currentColor; }
   .art.aud .note { font-size:38px; color:var(--muted); }
   .sechead { grid-column:1/-1; font-size:12px; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); border-bottom:1px solid var(--line); padding:8px 2px 3px; }
@@ -50,7 +50,7 @@
   #modal .head .tag { margin-right:6px; }
   #modal .stage { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:18px; background:transparent; overflow:auto; }
   body.dark #modal .stage { background:#101216; }
-  #modal .stage svg { width:min(70vh,70vw); height:min(70vh,70vw); max-width:100%; }
+  #modal .stage svg, #modal .stage img { width:min(70vh,70vw); height:min(70vh,70vw); max-width:100%; object-fit:contain; }
   #modal .stage svg.shape path { fill:currentColor; }
   #modal .foot { padding:8px 14px; border-top:1px solid var(--line); display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
   #modal .foot button { border:1px solid var(--line); background:var(--card); color:var(--fg); border-radius:7px; padding:4px 10px; cursor:pointer; font:inherit; font-size:12px; }
@@ -175,13 +175,14 @@
       else if (kk === 'f' && it.n.indexOf('petals/') === 0) kk = 'p';
       out.push({ k: kk, n: it.n, payload: it.s, svg: it.s, file: it.k === 'i' ? it.n.replace(/ /g, '_') + '.svg' : it.n });
     });
+    var LIVE_BASE = 'https://florr.io/';
     (sprites.mobs || []).forEach(function (m) {
       var nm = 'mobs/' + m.id + '.svg';
-      out.push({ k: 'm', n: nm, payload: m.svg, svg: m.svg, file: nm });
+      out.push({ k: 'm', n: nm, mid: m.id, payload: m.svg, svg: m.svg, file: nm, liveUrl: LIVE_BASE + nm });
     });
     (sprites.petals || []).forEach(function (p) {
       var nm = p.path || ('petals/' + p.id + (p.rarity ? '_' + p.rarity : '') + '.svg');
-      out.push({ k: 'p', n: nm, pid: p.id, pr: p.rarity || 0, payload: p.svg, svg: p.svg, file: nm });
+      out.push({ k: 'p', n: nm, pid: p.id, pr: p.rarity || 0, payload: p.svg, svg: p.svg, file: nm, liveUrl: LIVE_BASE + nm });
     });
     ((audio && audio.tracks) || []).forEach(function (t) {
       var nm = 'audio/' + t.name + '.mp3';
@@ -213,6 +214,10 @@
       document.body.appendChild(a); a.click(); a.remove();
       return;
     }
+    if (!it.svg && it.liveUrl) {
+      window.open(it.liveUrl, '_blank', 'noopener');
+      return;
+    }
     var blob = new Blob([it.svg], { type: 'image/svg+xml' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -241,13 +246,21 @@
   function showModal(it) {
     curIdx = shown.indexOf(it);
     mHead.innerHTML = esc(it.n);
-    document.getElementById('mDl').textContent = it.k === 'a' ? 'Download .mp3' : 'Download .svg';
-    document.getElementById('mCopy').textContent = it.k === 'a' ? 'Copy URL' : 'Copy SVG';
+    var liveOnly = !it.svg && !!it.liveUrl;
+    document.getElementById('mDl').textContent = it.k === 'a' ? 'Download .mp3' : (liveOnly ? 'Open .svg' : 'Download .svg');
+    document.getElementById('mCopy').textContent = (it.k === 'a' || liveOnly) ? 'Copy URL' : 'Copy SVG';
     document.getElementById('mCopyD').textContent = it.k === 'a' ? 'Copy path' : 'Copy path/data';
     if (it.k === 'a') {
       mStage.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:10px">' +
         '<audio controls autoplay src="' + esc(it.file) + '"></audio>' +
         (it.meta ? '<div class="ameta">' + esc(it.meta) + '</div>' : '') + '</div>';
+    } else if (it.liveUrl) {
+      mStage.innerHTML = '';
+      var mImg = document.createElement('img');
+      mImg.src = it.liveUrl;
+      mImg.alt = it.n;
+      mImg.onerror = function () { if (it.svg) mStage.innerHTML = uniqueSvg(it.svg); };
+      mStage.appendChild(mImg);
     } else {
       mStage.innerHTML = uniqueSvg(it.svg);
     }
@@ -266,11 +279,56 @@
     showModal(shown[n]);
   }
 
+  function makeCard(it) {
+    var fig = document.createElement('figure');
+    var art = document.createElement('div');
+    art.className = 'art';
+    if (it.k === 'a') {
+      art.className = 'art aud';
+      art.innerHTML = '<div class="note">♪</div>';
+    } else if (it.liveUrl) {
+      var img = document.createElement('img');
+      img.loading = 'lazy';
+      img.alt = it.n;
+      img.src = it.liveUrl;
+      img.onerror = function () {
+        if (!it.svg) return;
+        art.innerHTML = uniqueSvg(it.svg);
+        var fsvg = art.querySelector('svg');
+        if (fsvg) {
+          fsvg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+          if (!fsvg.getAttribute('viewBox') && fsvg.getAttribute('width') && fsvg.getAttribute('height'))
+            fsvg.setAttribute('viewBox', '0 0 ' + parseFloat(fsvg.getAttribute('width')) + ' ' + parseFloat(fsvg.getAttribute('height')));
+        }
+      };
+      art.appendChild(img);
+    } else {
+      art.innerHTML = uniqueSvg(it.svg);
+    }
+    if (it.k !== 's' && it.k !== 'a' && !it.liveUrl) {
+      var svg = art.querySelector('svg');
+      if (svg) {
+        svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+        if (!svg.getAttribute('viewBox') && svg.getAttribute('width') && svg.getAttribute('height'))
+          svg.setAttribute('viewBox', '0 0 ' + parseFloat(svg.getAttribute('width')) + ' ' + parseFloat(svg.getAttribute('height')));
+      }
+    }
+    var cap = document.createElement('figcaption');
+    cap.innerHTML = '<b>' + esc(it.n) + '</b>';
+    if (!it.svg && it.liveUrl) fig.title = 'Live from florr.io (not yet cached in sprites.json)';
+    fig.appendChild(art); fig.appendChild(cap);
+    fig.dataset.k = it.k; fig.dataset.name = it.n.toLowerCase();
+    fig._it = it;
+    fig.addEventListener('click', function () { showModal(it); });
+    fig.addEventListener('contextmenu', function (e) { e.preventDefault(); openMenu(e.clientX, e.clientY, it); });
+    return fig;
+  }
+
   var sections = [];
   function build(items) {
     shown = items;
     var curCat = null, sec = null;
-    items.forEach(function (it, idx) {
+    items.forEach(function (it) {
       if (it.k === 'a' && it.cat !== curCat) {
         curCat = it.cat;
         var hd = document.createElement('div');
@@ -281,30 +339,7 @@
         sections.push(sec);
       } else if (it.k !== 'a') { curCat = null; sec = null; }
       if (sec) sec.items.push(it);
-      var fig = document.createElement('figure');
-      var art = document.createElement('div');
-      art.className = 'art';
-      if (it.k === 'a') {
-        art.className = 'art aud';
-        art.innerHTML = '<div class="note">♪</div>';
-      } else {
-        art.innerHTML = uniqueSvg(it.svg);
-      }
-      if (it.k !== 's' && it.k !== 'a') {
-        var svg = art.querySelector('svg');
-        if (svg) {
-          svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-          if (!svg.getAttribute('viewBox') && svg.getAttribute('width') && svg.getAttribute('height'))
-            svg.setAttribute('viewBox', '0 0 ' + parseFloat(svg.getAttribute('width')) + ' ' + parseFloat(svg.getAttribute('height')));
-        }
-      }
-      var cap = document.createElement('figcaption');
-      cap.innerHTML = '<b>' + esc(it.n) + '</b>';
-      fig.appendChild(art); fig.appendChild(cap);
-      fig.dataset.k = it.k; fig.dataset.name = it.n.toLowerCase();
-      fig._it = it;
-      fig.addEventListener('click', function () { showModal(it); });
-      fig.addEventListener('contextmenu', function (e) { e.preventDefault(); openMenu(e.clientX, e.clientY, it); });
+      var fig = makeCard(it);
       cards.push(fig);
       grid.appendChild(fig);
     });
@@ -344,7 +379,7 @@
   document.getElementById('mPrev').addEventListener('click', function () { stepModal(-1); });
   document.getElementById('mNext').addEventListener('click', function () { stepModal(1); });
   document.getElementById('mDl').addEventListener('click', function () { if (shown[curIdx]) download(shown[curIdx]); });
-  document.getElementById('mCopy').addEventListener('click', function () { var it = shown[curIdx]; if (it) copy(it.k === 'a' ? it.file : it.svg, it.k === 'a' ? 'URL' : 'SVG'); });
+  document.getElementById('mCopy').addEventListener('click', function () { var it = shown[curIdx]; if (it) copy(it.k === 'a' ? it.file : (it.svg || it.liveUrl), (it.k === 'a' || !it.svg) ? 'URL' : 'SVG'); });
   document.getElementById('mCopyD').addEventListener('click', function () { var it = shown[curIdx]; if (it) copy(it.k === 'a' ? it.n : it.payload, it.k === 'a' ? 'path' : 'data'); });
   document.addEventListener('keydown', function (e) {
     if (!modal.classList.contains('on')) return;
@@ -358,8 +393,9 @@
   var menuIt = null;
   function openMenu(x, y, it) {
     menuIt = it;
-    menu.querySelector('[data-a="dl"]').textContent = it.k === 'a' ? 'Download .mp3' : 'Download .svg';
-    menu.querySelector('[data-a="copy"]').textContent = it.k === 'a' ? 'Copy URL' : 'Copy SVG';
+    var liveOnly = !it.svg && !!it.liveUrl;
+    menu.querySelector('[data-a="dl"]').textContent = it.k === 'a' ? 'Download .mp3' : (liveOnly ? 'Open .svg' : 'Download .svg');
+    menu.querySelector('[data-a="copy"]').textContent = (it.k === 'a' || liveOnly) ? 'Copy URL' : 'Copy SVG';
     menu.querySelector('[data-a="copyd"]').textContent = it.k === 'a' ? 'Copy path' : 'Copy path/data';
     menu.style.display = 'block';
     menu.style.left = Math.min(x, window.innerWidth - 200) + 'px';
@@ -371,7 +407,7 @@
     var it = menuIt, a = b.dataset.a;
     closeMenu();
     if (a === 'dl') download(it);
-    else if (a === 'copy') copy(it.k === 'a' ? it.file : it.svg, it.k === 'a' ? 'URL' : 'SVG');
+    else if (a === 'copy') copy(it.k === 'a' ? it.file : (it.svg || it.liveUrl), (it.k === 'a' || !it.svg) ? 'URL' : 'SVG');
     else if (a === 'copyd') copy(it.k === 'a' ? it.n : it.payload, it.k === 'a' ? 'path' : 'data');
     else if (a === 'focus') showModal(it);
   });
@@ -417,7 +453,7 @@
     return new Blob(chunks.concat(central, [new Uint8Array(eocd.buffer)]), { type: 'application/zip' });
   }
   document.getElementById('dlAll').addEventListener('click', function () {
-    var list = shown.slice();
+    var list = shown.filter(function (it) { return it.k === 'a' || !!it.svg; });
     if (!list.length) return;
     var enc = new TextEncoder();
     Promise.all(list.map(function (it) {
@@ -449,10 +485,94 @@
     items.sort(function (a, b) { return coll.compare(a._k, b._k); });
     var c = { f: 0, i: 0, s: 0, m: 0, p: 0, a: 0 };
     items.forEach(function (it) { c[it.k] = (c[it.k] || 0) + 1; });
-    document.getElementById('sub').textContent = 'build ' + assets.build + ' — ' + c.f + ' tiles · ' + c.i +
-      ' inline · ' + c.s + ' shapes · ' + c.m + ' mobs · ' + c.p + ' petals · ' + c.a + ' audio (' + items.length + ' cards)';
+    function setSub(liveAdded) {
+      document.getElementById('sub').textContent = 'build ' + assets.build + ' — ' + c.f + ' tiles · ' + c.i +
+        ' inline · ' + c.s + ' shapes · ' + c.m + ' mobs · ' + c.p + ' petals · ' + c.a + ' audio (' + items.length + ' cards' +
+        (liveAdded ? ', +' + liveAdded + ' live' : '') + ')';
+    }
+    setSub(0);
     build(items);
     apply();
+    probeLiveSprites(items, coll, c, setSub);
+  }
+
+  function probeImg(url) {
+    return new Promise(function (resolve) {
+      var img = new Image();
+      img.onload = function () { resolve(true); };
+      img.onerror = function () { resolve(false); };
+      img.src = url;
+    });
+  }
+
+  function insertCardSorted(it) {
+    var fig = makeCard(it);
+    var ref = null;
+    for (var i = 0; i < cards.length; i++) {
+      if (it._coll.compare(it._k, cards[i]._it._k) < 0) { ref = cards[i]; break; }
+    }
+    if (ref) { grid.insertBefore(fig, ref); cards.splice(cards.indexOf(ref), 0, fig); }
+    else { grid.appendChild(fig); cards.push(fig); }
+  }
+
+  function probeLiveSprites(items, coll, counts, setSub) {
+    var LIVE_BASE = 'https://florr.io/';
+    var RARITY = ['Common', 'Unusual', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Ultra', 'Super', 'Eternal', 'Unique'];
+    var maxMob = 0, maxPetal = 0;
+    var existing = new Set();
+    items.forEach(function (it) {
+      existing.add(it.file);
+      if (it.mid !== undefined && it.mid > maxMob) maxMob = it.mid;
+      if (it.pid !== undefined && it.pid > maxPetal) maxPetal = it.pid;
+    });
+    var liveAdded = 0;
+    function addLive(it) {
+      it._coll = coll;
+      existing.add(it.file);
+      items.push(it);
+      counts[it.k] = (counts[it.k] || 0) + 1;
+      liveAdded++;
+      insertCardSorted(it);
+      setSub(liveAdded);
+      apply();
+    }
+    function scanMobs(id, misses) {
+      if (misses >= 8 || id > 300) return;
+      var nm = 'mobs/' + id + '.svg', url = LIVE_BASE + nm;
+      probeImg(url).then(function (ok) {
+        if (ok) {
+          if (!existing.has(nm)) addLive({ k: 'm', n: nm, mid: id, payload: url, svg: null, file: nm, liveUrl: url, _k: nm });
+          scanMobs(id + 1, 0);
+        } else scanMobs(id + 1, misses + 1);
+      });
+    }
+    function scanPetalVars(id, r) {
+      if (r >= RARITY.length) return;
+      var nm = 'petals/' + id + '_' + r + '.svg', url = LIVE_BASE + nm;
+      probeImg(url).then(function (ok) {
+        if (ok && !existing.has(nm)) {
+          addLive({ k: 'p', n: nm, pid: id, pr: r, payload: url, svg: null, file: nm, liveUrl: url,
+            _k: 'petals/' + ('00000' + id).slice(-5) + '_' + ('0' + r).slice(-2) });
+        }
+        scanPetalVars(id, r + 1);
+      });
+    }
+    function scanPetals(id, misses) {
+      if (misses >= 8 || id > 300) return;
+      var nm = 'petals/' + id + '.svg', url = LIVE_BASE + nm;
+      probeImg(url).then(function (ok) {
+        if (ok) {
+          if (!existing.has(nm)) {
+            addLive({ k: 'p', n: nm, pid: id, pr: 0, payload: url, svg: null, file: nm, liveUrl: url,
+              _k: 'petals/' + ('00000' + id).slice(-5) + '_00' });
+          }
+          scanPetalVars(id, 1);
+          scanPetals(id + 1, 0);
+        } else scanPetals(id + 1, misses + 1);
+      });
+    }
+    scanMobs(maxMob + 1, 0);
+    scanPetals(maxPetal + 1, 0);
   }
 
   Promise.all([
