@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 256 256">
+	<path fill="#808080" stroke="#666" stroke-width="3.5" d="M59.25 117V72.35a68.75 68.75 0 0 1 137.5 0V117"/>
+	<path fill="#808080" stroke="#666" stroke-width="3.5" d="M45.4 161v-25.6a82.6 76.6 0 0 1 165.2 0V161"/>
+	<path fill="#737373" d="M77.2 37l3.5-4.8 5.8 1.8-.1 6.1-5.8 1.8ZM160.6 28.3l1.3-4.5 5.3-.5 2.1 5-4.1 3.3ZM177 60.5l1-4.7 4.8-.5 1.9 4.7-3.5 3.1ZM66 67.5l3.1-1.5 2.1 2.7-2 2.9-3-.7Z"/>
+	<path fill="#737373" d="M73.2 85.6l1.6-3.8 4-.3 1.4 3.9-3.2 2.8ZM178 83.2l4.4-1.1 2.7 3.7-2.7 3.1-3.9-1.5ZM52.2 117.7l2.3-5.6 6.6.5-4.9 8.3ZM198.6 114.3l1-3 3.4-.4 1 3.1-2.4 1.9Z"/>
+	<ellipse cx="128" cy="161" rx="82.6" ry="76.5" fill="#5a5a5a" stroke="#484848" stroke-width="3.5"/>
+	<clipPath id="opening">
+		<ellipse cx="128" cy="161" rx="67.5" ry="62.7"/>
+	</clipPath>
+	<g clip-path="url(#opening)">
+		<ellipse cx="128" cy="161" rx="67.5" ry="62.7" fill="#202020"/>
+		<ellipse cx="128" cy="145" rx="64.5" ry="62.35"/>
+		<path fill="#202020" stroke="#161616" stroke-width="3.25" d="M79.6 104v82l6.8 4.5V104Zm22.5-10v70.6l6.8 1.4V94Zm22.5 0v67l6.8-.6V94Zm22.5 0v68l6.8 1.3V94Zm22.5 10v86.5l6.8-4.5v-82Z"/>
+		<path fill="#202020" stroke="#161616" stroke-width="3.5" d="M58 149.4h140v7H58Z"/>
+	</g>
+	<ellipse cx="128" cy="161" rx="67.5" ry="62.7" fill="none" stroke="#484848" stroke-width="3.5"/>
+	<path fill="#663" stroke="#525229" stroke-width="3.5" d="M99 200.2q29 14.2 58 0 6.8 2.7 0 17.4v15.6c17 6.4.2 18.7-34.7 19.2-30.1.4-39.9-10.4-23.3-18.5v-16.3q-9.1-11.9 0-17.4Z"/>
+	<path fill="#5c5c2e" d="M100.75 218.2q27.25 10 54.5 0v15q-27.25 8-54.5.7Z"/>
+	<g fill="#75753a">
+		<ellipse cx="120" cy="213.5" rx="3.6" ry="2.2"/>
+		<path d="M141.8 207.2q4.9-.9 9.2-2.6c3.6 3 .1 6.6-4 6.6-3.2 0-5.6-1.8-5.2-4Z"/>
+		<ellipse cx="108.5" cy="239.6" rx="5.3" ry="3.3"/>
+		<ellipse cx="132.8" cy="243.8" rx="2.8" ry="1.7"/>
+		<ellipse cx="145.4" cy="239.6" rx="3.9" ry="2.4"/>
+	</g>
+</svg>

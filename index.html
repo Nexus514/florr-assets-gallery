@@ -24,6 +24,13 @@
   #count { color:var(--muted); font-size:12px; margin-left:auto; }
   #dlAll { border:1px solid var(--line); background:var(--card); color:var(--fg); border-radius:8px; padding:4px 10px; cursor:pointer; font:inherit; font-size:12px; }
   #dlAll:hover { border-color:var(--muted); }
+  #dlGame { border:1px solid var(--line); background:var(--card); color:var(--fg); border-radius:8px; padding:4px 10px; font-size:12px; text-decoration:none; }
+  #dlGame:hover { border-color:var(--muted); }
+  .art canvas { width:100%; height:100%; object-fit:contain; display:block; }
+  .maphint { color:var(--muted); font-size:11px; text-align:center; }
+  #modal .stage canvas.mapcv { max-width:100%; max-height:70vh; width:auto; height:auto; border:1px solid var(--line); border-radius:4px; }
+  #modal .stage .mapbox { display:flex; flex-direction:column; align-items:center; gap:10px; }
+  #modal .stage .mapbox .ameta { max-width:min(90vw,760px); text-align:center; }
   main { display:grid; grid-template-columns:repeat(auto-fill,minmax(var(--size),1fr)); gap:10px; padding:14px 18px 40px; }
   figure { margin:0; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 8px 6px; display:flex; flex-direction:column; gap:6px; cursor:pointer; }
   figure:hover { border-color:var(--muted); }
@@ -40,7 +47,7 @@
   figcaption b { color:var(--fg); font-weight:600; }
   .tag { display:inline-block; font-size:10px; text-transform:uppercase; letter-spacing:.04em; border:1px solid var(--line); border-radius:4px; padding:0 4px; margin-right:4px; vertical-align:1px; }
   .tag.f { border-color:#b08a3c; } .tag.i { border-color:#3c86b0; } .tag.s { border-color:#8a3cb0; }
-  .tag.m { border-color:#4c9a5a; } .tag.p { border-color:#c2577f; }
+  .tag.m { border-color:#4c9a5a; } .tag.p { border-color:#c2577f; } .tag.t { border-color:#3aa0a0; }
 
   /* focus view */
   #modal { position:fixed; inset:0; z-index:20; background:rgba(10,12,16,.78); display:none; align-items:center; justify-content:center; padding:24px; }
@@ -75,6 +82,7 @@
       <button data-k="s">Shapes</button>
       <button data-k="m">Mobs</button>
       <button data-k="p">Petals</button>
+      <button data-k="t">Maps</button>
       <button data-k="a">Audio</button>
     </div>
     <input type="search" id="q" placeholder="filter…">
@@ -83,6 +91,7 @@
     </label>
     <label class="ctl">size <input type="range" id="sz" min="56" max="320" value="120"></label>
     <button id="dlAll" title="Download every file shown in this tab as a .zip">Download all (.zip)</button>
+    <a id="dlGame" href="game.zip" download title="The whole game folder (florrio.tiled-project, static/tiles/*.svg + *.tsj, static/maps/*.tmj) as one zip, rebuilt on every build">Download game.zip</a>
     <span id="count"></span>
   </div>
 </header>
@@ -166,7 +175,7 @@
   }
 
   // normalize every item to { k, n, tagText, svg, payload, file }
-  function normalize(assets, sprites, audio) {
+  function normalize(assets, sprites, audio, maps) {
     var out = [];
     assets.items.forEach(function (it) {
       if (it.k === 's') { out.push({ k: 's', n: it.n, payload: it.d, svg: svgOfShape(it.d), file: it.n.replace(/ /g, '_') + '.svg' }); return; }
@@ -194,10 +203,19 @@
       if (t.bytes !== undefined) meta.push(t.bytes + ' B');
       out.push({ k: 'a', n: nm, payload: nm, svg: null, file: nm, meta: meta.join(' · '), cat: t.cat || 99, catName: t.catName || 'Other' });
     });
+    ((maps && maps.maps) || []).forEach(function (m) {
+      var meta = [];
+      meta.push(m.width + '×' + m.height + ' tiles');
+      meta.push('tile ' + m.tilewidth + '×' + m.tileheight + ' px');
+      if (m.tilesets && m.tilesets.length) meta.push('tilesets: ' + m.tilesets.join(', '));
+      if (m.bytes !== undefined) meta.push(m.bytes + ' B');
+      out.push({ k: 't', n: 'maps/' + m.n + '.tmj', payload: m.file, svg: null, file: m.file, map: m,
+        short: m.width + '×' + m.height + ' tiles', meta: meta.join(' · ') });
+    });
     return out;
   }
 
-  var TAGS = { f: 'tile', i: 'inline', s: 'shape', m: 'mob', p: 'petal', a: 'audio' };
+  var TAGS = { f: 'tile', i: 'inline', s: 'shape', m: 'mob', p: 'petal', t: 'map', a: 'audio' };
 
   var grid = document.getElementById('grid');
   var q = document.getElementById('q');
@@ -208,7 +226,7 @@
   var shown = [];
 
   function download(it) {
-    if (it.k === 'a') {
+    if (it.k === 'a' || it.k === 't') {
       var a = document.createElement('a');
       a.href = it.file; a.download = it.file.split('/').pop();
       document.body.appendChild(a); a.click(); a.remove();
@@ -243,17 +261,32 @@
   var mHead = document.getElementById('mHead');
   var curIdx = -1;
 
+  var mapModalTok = 0;
   function showModal(it) {
     curIdx = shown.indexOf(it);
     mHead.innerHTML = esc(it.n);
     var liveOnly = !it.svg && !!it.liveUrl;
-    document.getElementById('mDl').textContent = it.k === 'a' ? 'Download .mp3' : (liveOnly ? 'Open .svg' : 'Download .svg');
-    document.getElementById('mCopy').textContent = (it.k === 'a' || liveOnly) ? 'Copy URL' : 'Copy SVG';
-    document.getElementById('mCopyD').textContent = it.k === 'a' ? 'Copy path' : 'Copy path/data';
+    document.getElementById('mDl').textContent = it.k === 'a' ? 'Download .mp3' : it.k === 't' ? 'Download .tmj' : (liveOnly ? 'Open .svg' : 'Download .svg');
+    document.getElementById('mCopy').textContent = (it.k === 'a' || liveOnly) ? 'Copy URL' : it.k === 't' ? 'Copy path' : 'Copy SVG';
+    document.getElementById('mCopyD').textContent = it.k === 'a' ? 'Copy path' : it.k === 't' ? 'Copy JSON' : 'Copy path/data';
     if (it.k === 'a') {
       mStage.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:10px">' +
         '<audio controls autoplay src="' + esc(it.file) + '"></audio>' +
         (it.meta ? '<div class="ameta">' + esc(it.meta) + '</div>' : '') + '</div>';
+    } else if (it.k === 't') {
+      var tok = ++mapModalTok;
+      mStage.innerHTML = '<div class="mapbox"><div class="maphint">rendering map…</div>' +
+        (it.meta ? '<div class="ameta">' + esc(it.meta) + '</div>' : '') + '</div>';
+      renderMap(it.file, 1200).then(function (cv) {
+        if (tok !== mapModalTok) return;
+        cv.className = 'mapcv';
+        var h = mStage.querySelector('.maphint');
+        if (h) h.replaceWith(cv);
+      }).catch(function (e) {
+        if (tok !== mapModalTok) return;
+        var h = mStage.querySelector('.maphint');
+        if (h) h.textContent = 'could not render map — ' + e.message;
+      });
     } else if (it.liveUrl) {
       mStage.innerHTML = '';
       var mImg = document.createElement('img');
@@ -268,6 +301,7 @@
     modal.setAttribute('aria-hidden', 'false');
   }
   function closeModal() {
+    mapModalTok++;
     modal.classList.remove('on');
     modal.setAttribute('aria-hidden', 'true');
     mStage.innerHTML = '';
@@ -283,7 +317,11 @@
     var fig = document.createElement('figure');
     var art = document.createElement('div');
     art.className = 'art';
-    if (it.k === 'a') {
+    if (it.k === 't') {
+      art.className = 'art map';
+      art.innerHTML = '<div class="maphint">' + esc(it.short || 'map') + '</div>';
+      observeMap(it, art);
+    } else if (it.k === 'a') {
       art.className = 'art aud';
       art.innerHTML = '<div class="note">♪</div>';
     } else if (it.liveUrl) {
@@ -305,7 +343,7 @@
     } else {
       art.innerHTML = uniqueSvg(it.svg);
     }
-    if (it.k !== 's' && it.k !== 'a' && !it.liveUrl) {
+    if (it.k !== 's' && it.k !== 'a' && it.k !== 't' && !it.liveUrl) {
       var svg = art.querySelector('svg');
       if (svg) {
         svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
@@ -315,6 +353,7 @@
     }
     var cap = document.createElement('figcaption');
     cap.innerHTML = '<b>' + esc(it.n) + '</b>';
+    if (it.k === 't' && it.short) cap.innerHTML += '<div>' + esc(it.short) + '</div>';
     if (!it.svg && it.liveUrl) fig.title = 'Live from florr.io (not yet cached in sprites.json)';
     fig.appendChild(art); fig.appendChild(cap);
     fig.dataset.k = it.k; fig.dataset.name = it.n.toLowerCase();
@@ -379,8 +418,19 @@
   document.getElementById('mPrev').addEventListener('click', function () { stepModal(-1); });
   document.getElementById('mNext').addEventListener('click', function () { stepModal(1); });
   document.getElementById('mDl').addEventListener('click', function () { if (shown[curIdx]) download(shown[curIdx]); });
-  document.getElementById('mCopy').addEventListener('click', function () { var it = shown[curIdx]; if (it) copy(it.k === 'a' ? it.file : (it.svg || it.liveUrl), (it.k === 'a' || !it.svg) ? 'URL' : 'SVG'); });
-  document.getElementById('mCopyD').addEventListener('click', function () { var it = shown[curIdx]; if (it) copy(it.k === 'a' ? it.n : it.payload, it.k === 'a' ? 'path' : 'data'); });
+  function copyPrimary(it) {
+    if (it.k === 'a') copy(it.file, 'URL');
+    else if (it.k === 't') copy(it.file, 'path');
+    else copy(it.svg || it.liveUrl, it.svg ? 'SVG' : 'URL');
+  }
+  function copySecondary(it) {
+    if (it.k === 'a') copy(it.n, 'path');
+    else if (it.k === 't') fetch(it.file).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(function (t) { copy(t, 'JSON'); }, function () { flash('copy failed'); });
+    else copy(it.payload, 'data');
+  }
+  document.getElementById('mCopy').addEventListener('click', function () { var it = shown[curIdx]; if (it) copyPrimary(it); });
+  document.getElementById('mCopyD').addEventListener('click', function () { var it = shown[curIdx]; if (it) copySecondary(it); });
   document.addEventListener('keydown', function (e) {
     if (!modal.classList.contains('on')) return;
     if (e.key === 'Escape') { closeModal(); e.preventDefault(); }
@@ -394,9 +444,9 @@
   function openMenu(x, y, it) {
     menuIt = it;
     var liveOnly = !it.svg && !!it.liveUrl;
-    menu.querySelector('[data-a="dl"]').textContent = it.k === 'a' ? 'Download .mp3' : (liveOnly ? 'Open .svg' : 'Download .svg');
-    menu.querySelector('[data-a="copy"]').textContent = (it.k === 'a' || liveOnly) ? 'Copy URL' : 'Copy SVG';
-    menu.querySelector('[data-a="copyd"]').textContent = it.k === 'a' ? 'Copy path' : 'Copy path/data';
+    menu.querySelector('[data-a="dl"]').textContent = it.k === 'a' ? 'Download .mp3' : it.k === 't' ? 'Download .tmj' : (liveOnly ? 'Open .svg' : 'Download .svg');
+    menu.querySelector('[data-a="copy"]').textContent = (it.k === 'a' || liveOnly) ? 'Copy URL' : it.k === 't' ? 'Copy path' : 'Copy SVG';
+    menu.querySelector('[data-a="copyd"]').textContent = it.k === 'a' ? 'Copy path' : it.k === 't' ? 'Copy JSON' : 'Copy path/data';
     menu.style.display = 'block';
     menu.style.left = Math.min(x, window.innerWidth - 200) + 'px';
     menu.style.top = Math.min(y, window.innerHeight - 150) + 'px';
@@ -407,8 +457,8 @@
     var it = menuIt, a = b.dataset.a;
     closeMenu();
     if (a === 'dl') download(it);
-    else if (a === 'copy') copy(it.k === 'a' ? it.file : (it.svg || it.liveUrl), (it.k === 'a' || !it.svg) ? 'URL' : 'SVG');
-    else if (a === 'copyd') copy(it.k === 'a' ? it.n : it.payload, it.k === 'a' ? 'path' : 'data');
+    else if (a === 'copy') copyPrimary(it);
+    else if (a === 'copyd') copySecondary(it);
     else if (a === 'focus') showModal(it);
   });
   document.addEventListener('click', function (e) { if (!menu.contains(e.target)) closeMenu(); });
@@ -453,13 +503,13 @@
     return new Blob(chunks.concat(central, [new Uint8Array(eocd.buffer)]), { type: 'application/zip' });
   }
   document.getElementById('dlAll').addEventListener('click', function () {
-    var list = shown.filter(function (it) { return it.k === 'a' || !!it.svg; });
+    var list = shown.filter(function (it) { return it.k === 'a' || it.k === 't' || !!it.svg; });
     if (!list.length) return;
     var enc = new TextEncoder();
     Promise.all(list.map(function (it) {
-      if (it.k === 'a') {
+      if (it.k === 'a' || it.k === 't') {
         return fetch(it.file).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status + ' for ' + it.file); return r.arrayBuffer(); })
-          .then(function (ab) { return { nameBytes: enc.encode(it.file), data: new Uint8Array(ab) }; });
+          .then(function (ab) { return { nameBytes: enc.encode(it.k === 't' ? it.n : it.file), data: new Uint8Array(ab) }; });
       }
       return Promise.resolve({ nameBytes: enc.encode(it.file), data: enc.encode(it.svg) });
     })).then(function (entries) { zipAndSave(entries); })
@@ -469,13 +519,143 @@
     var blob = makeZip(entries);
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'florr-assets-' + (kind === 'all' ? 'all' : kind) + '.zip';
+    a.download = 'florr-assets-' + (kind === 'all' ? 'all' : kind === 't' ? 'maps' : kind) + '.zip';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
   }
 
-  function start(assets, sprites, audio) {
-    var items = normalize(assets, sprites, audio);
+  // ---- Tiled maps (.tmj): preview renderer + lazy card thumbnails -----------
+  var _mapJson = {}, _tsjJson = {}, _imgCache = {};
+  function getJson(url, cache) {
+    if (!cache[url]) cache[url] = fetch(url).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status + ' for ' + url); return r.json(); });
+    return cache[url];
+  }
+  function loadImg(url) {
+    if (!_imgCache[url]) _imgCache[url] = new Promise(function (res) {
+      var im = new Image();
+      im.onload = function () { res(im); };
+      im.onerror = function () { res(null); };
+      im.src = url;
+    });
+    return _imgCache[url];
+  }
+  function resolvePath(base, rel) {
+    var out = [];
+    (base + '/' + rel).split('/').forEach(function (p) { if (p === '..') out.pop(); else if (p && p !== '.') out.push(p); });
+    return out.join('/');
+  }
+  function decodeLayer(L) {
+    if (L.type !== 'tilelayer' || L.visible === false || typeof L.data !== 'string') return Promise.resolve(null);
+    var bin = atob(L.data), u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    var fmt = L.compression === 'gzip' ? 'gzip' : L.compression === 'zlib' ? 'deflate' : (L.compression ? null : '');
+    if (fmt === null || (fmt && typeof DecompressionStream === 'undefined')) return Promise.resolve(null);
+    var p = fmt ? new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream(fmt))).arrayBuffer()
+                : Promise.resolve(u.buffer);
+    return p.then(function (ab) { return { L: L, gids: new Uint32Array(ab) }; }, function () { return null; });
+  }
+  // draws the visible tile layers of a .tmj into a canvas whose longer side is targetPx (at most)
+  function renderMap(url, targetPx) {
+    return getJson(url, _mapJson).then(function (map) {
+      var base = url.slice(0, url.lastIndexOf('/'));
+      var layers = [];
+      (function walk(ls) {
+        (ls || []).forEach(function (L) { if (L.layers) walk(L.layers); else if (L.type === 'tilelayer') layers.push(L); });
+      })(map.layers);
+      var g2img = {};
+      var tsets = (map.tilesets || []).filter(function (t) { return t.source; });
+      return Promise.all([
+        Promise.all(layers.map(decodeLayer)),
+        Promise.all(tsets.map(function (t) {
+          var tp = resolvePath(base, t.source), td = tp.slice(0, tp.lastIndexOf('/'));
+          return getJson(tp, _tsjJson).then(function (tj) {
+            (tj.tiles || []).forEach(function (tt) { if (tt.image) g2img[t.firstgid + tt.id] = td + '/' + tt.image; });
+          });
+        }))
+      ]).then(function (all) {
+        var decoded = all[0].filter(Boolean);
+        var W = map.width, H = map.height;
+        var used = {};
+        decoded.forEach(function (d) {
+          if (d.L.width !== W || d.L.height !== H || d.gids.length < W * H) return;
+          d.used = true;
+          var g = d.gids;
+          for (var i = 0; i < W * H; i++) { var p = g2img[g[i] & 0x1fffffff]; if (p) used[p] = 1; }
+        });
+        var imgs = {};
+        return Promise.all(Object.keys(used).map(function (p) {
+          return loadImg(p).then(function (im) { if (im) imgs[p] = im; });
+        })).then(function () {
+          var tw = map.tilewidth, th = map.tileheight;
+          var scale = Math.min(1, targetPx / Math.max(W * tw, H * th));
+          var dw = tw * scale, dh = th * scale;
+          var cv = document.createElement('canvas');
+          cv.width = Math.max(1, Math.round(W * dw));
+          cv.height = Math.max(1, Math.round(H * dh));
+          var ctx = cv.getContext('2d');
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          decoded.forEach(function (d) {
+            if (!d.used) return;
+            var g = d.gids;
+            ctx.globalAlpha = d.L.opacity === undefined ? 1 : d.L.opacity;
+            for (var y = 0; y < H; y++) {
+              for (var x = 0; x < W; x++) {
+                var v = g[y * W + x];
+                if (!v) continue;
+                var im = imgs[g2img[v & 0x1fffffff]];
+                if (!im) continue;
+                ctx.save();
+                ctx.translate(x * dw, y * dh);
+                // Tiled flip flags: diagonal first (swap x/y), then horizontal, then vertical
+                if (v & 0x40000000) ctx.transform(1, 0, 0, -1, 0, dh);
+                if (v & 0x80000000) ctx.transform(-1, 0, 0, 1, dw, 0);
+                if (v & 0x20000000) ctx.transform(0, 1, 1, 0, 0, 0);
+                ctx.drawImage(im, 0, 0, dw, dh);
+                ctx.restore();
+              }
+            }
+          });
+          ctx.globalAlpha = 1;
+          return cv;
+        });
+      });
+    });
+  }
+
+  // thumbnails are drawn lazily when a map card scrolls into view (2 at a time)
+  var mapQ = [], mapBusy = 0;
+  function queueMap(it, el, px) { mapQ.push({ it: it, el: el, px: px }); pumpMaps(); }
+  function pumpMaps() {
+    while (mapBusy < 2 && mapQ.length) {
+      (function (job) {
+        if (!job.el.isConnected) return;
+        mapBusy++;
+        renderMap(job.it.file, job.px).then(function (cv) {
+          job.el.innerHTML = '';
+          job.el.appendChild(cv);
+        }, function (e) {
+          job.el.innerHTML = '<div class="maphint">' + esc(e && e.message || 'preview failed') + '</div>';
+        }).then(function () { mapBusy--; pumpMaps(); });
+      })(mapQ.shift());
+    }
+  }
+  var mapIO = ('IntersectionObserver' in window) ? new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      var el = e.target;
+      mapIO.unobserve(el);
+      queueMap(el._mapIt, el, 360);
+    });
+  }, { rootMargin: '200px' }) : null;
+  function observeMap(it, el) {
+    if (!mapIO) { queueMap(it, el, 360); return; }
+    el._mapIt = it;
+    mapIO.observe(el);
+  }
+
+  function start(assets, sprites, audio, maps) {
+    var items = normalize(assets, sprites, audio, maps);
     var coll = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
     items.forEach(function (it) {
       if (it.k === 'a') it._k = 'audio/' + ('00' + it.cat).slice(-2) + '/' + it.n;
@@ -483,11 +663,11 @@
       else it._k = it.n;
     });
     items.sort(function (a, b) { return coll.compare(a._k, b._k); });
-    var c = { f: 0, i: 0, s: 0, m: 0, p: 0, a: 0 };
+    var c = { f: 0, i: 0, s: 0, m: 0, p: 0, a: 0, t: 0 };
     items.forEach(function (it) { c[it.k] = (c[it.k] || 0) + 1; });
     function setSub(liveAdded) {
       document.getElementById('sub').textContent = 'build ' + assets.build + ' — ' + c.f + ' tiles · ' + c.i +
-        ' inline · ' + c.s + ' shapes · ' + c.m + ' mobs · ' + c.p + ' petals · ' + c.a + ' audio (' + items.length + ' cards' +
+        ' inline · ' + c.s + ' shapes · ' + c.m + ' mobs · ' + c.p + ' petals · ' + c.t + ' maps · ' + c.a + ' audio (' + items.length + ' cards' +
         (liveAdded ? ', +' + liveAdded + ' live' : '') + ')';
     }
     setSub(0);
@@ -578,8 +758,9 @@
   Promise.all([
     fetch('data/assets.json?t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('assets.json HTTP ' + r.status); return r.json(); }),
     fetch('data/sprites.json?t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('sprites.json HTTP ' + r.status); return r.json(); }),
-    fetch('data/audio.json?t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('audio.json HTTP ' + r.status); return r.json(); })
-  ]).then(function (all) { start(all[0], all[1], all[2]); })
+    fetch('data/audio.json?t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('audio.json HTTP ' + r.status); return r.json(); }),
+    fetch('data/maps.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : { maps: [] }; }).catch(function () { return { maps: [] }; })
+  ]).then(function (all) { start(all[0], all[1], all[2], all[3]); })
     .catch(function (e) { document.getElementById('sub').textContent = 'could not load data — ' + e.message; });
 })();
 </script>

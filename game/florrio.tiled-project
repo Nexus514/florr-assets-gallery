@@ -1,0 +1,424 @@
+{
+    "automappingRulesFile": "",
+    "commands": [
+    ],
+    "extensionsPath": "extensions",
+    "folders": [
+        "static/maps"
+    ],
+    "properties": [
+    ],
+    "propertyTypes": [
+        {
+            "color": "#ff00ff00",
+            "drawFill": true,
+            "id": 13,
+            "members": [
+                {
+                    "name": "faction",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "level",
+                    "type": "int",
+                    "value": 0
+                }
+            ],
+            "name": "checkpoint",
+            "type": "class",
+            "useAs": [
+                "property",
+                "object",
+                "project"
+            ]
+        },
+        {
+            "color": "#ffaaaa00",
+            "drawFill": true,
+            "id": 3,
+            "members": [
+            ],
+            "name": "collision",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 16,
+            "members": [
+            ],
+            "name": "disable_ankh",
+            "type": "class",
+            "useAs": [
+                "property",
+                "object",
+                "project"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 19,
+            "members": [
+            ],
+            "name": "disable_petals",
+            "type": "class",
+            "useAs": [
+                "object",
+                "project"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 8,
+            "members": [
+                {
+                    "name": "collisions",
+                    "type": "bool",
+                    "value": true
+                },
+                {
+                    "name": "force_minimap_collisions",
+                    "type": "bool",
+                    "value": false
+                }
+            ],
+            "name": "layer",
+            "type": "class",
+            "useAs": [
+                "layer"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 4,
+            "members": [
+                {
+                    "name": "disable_active_petals",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "disable_levels",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "disable_talents",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "factions",
+                    "type": "int",
+                    "value": 1
+                },
+                {
+                    "name": "force_loadout",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "force_player_collisions",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "ghosts",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "instanced",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "lock_loadout",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "max_entities",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "minimap",
+                    "type": "bool",
+                    "value": true
+                },
+                {
+                    "name": "overlay",
+                    "propertyType": "overlay",
+                    "type": "string",
+                    "value": "none"
+                },
+                {
+                    "name": "pvp",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "repeat_border",
+                    "type": "bool",
+                    "value": false
+                }
+            ],
+            "name": "map",
+            "type": "class",
+            "useAs": [
+                "map"
+            ]
+        },
+        {
+            "color": "#ffaaaa7f",
+            "drawFill": true,
+            "id": 23,
+            "members": [
+            ],
+            "name": "mob_collision",
+            "type": "class",
+            "useAs": [
+                "property",
+                "object",
+                "project"
+            ]
+        },
+        {
+            "id": 9,
+            "name": "overlay",
+            "storageType": "string",
+            "type": "enum",
+            "values": [
+                "none",
+                "ocean",
+                "hel",
+                "desert",
+                "worm"
+            ],
+            "valuesAsFlags": false
+        },
+        {
+            "color": "#ffaaaa7f",
+            "drawFill": true,
+            "id": 20,
+            "members": [
+                {
+                    "name": "overlay",
+                    "propertyType": "overlay",
+                    "type": "string",
+                    "value": "none"
+                }
+            ],
+            "name": "override_overlay",
+            "type": "class",
+            "useAs": [
+                "property",
+                "object",
+                "project"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 15,
+            "members": [
+            ],
+            "name": "point",
+            "type": "class",
+            "useAs": [
+                "object",
+                "project"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 14,
+            "members": [
+            ],
+            "name": "rect",
+            "type": "class",
+            "useAs": [
+                "object",
+                "project"
+            ]
+        },
+        {
+            "color": "#ff55aa00",
+            "drawFill": true,
+            "id": 10,
+            "members": [
+                {
+                    "name": "faction",
+                    "type": "int",
+                    "value": 0
+                }
+            ],
+            "name": "respawn_area",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 21,
+            "members": [
+            ],
+            "name": "shortcut",
+            "type": "class",
+            "useAs": [
+                "object",
+                "project"
+            ]
+        },
+        {
+            "color": "#ffffff00",
+            "drawFill": true,
+            "id": 18,
+            "members": [
+                {
+                    "name": "density",
+                    "type": "float",
+                    "value": 1
+                },
+                {
+                    "name": "max_interval",
+                    "type": "float",
+                    "value": 60
+                },
+                {
+                    "name": "min_interval",
+                    "type": "float",
+                    "value": 0
+                },
+                {
+                    "name": "type",
+                    "type": "string",
+                    "value": "basic:common"
+                }
+            ],
+            "name": "spawn_drops",
+            "type": "class",
+            "useAs": [
+                "object",
+                "project"
+            ]
+        },
+        {
+            "color": "#ffff007f",
+            "drawFill": true,
+            "id": 2,
+            "members": [
+                {
+                    "name": "density",
+                    "type": "float",
+                    "value": 1
+                },
+                {
+                    "name": "difficulty",
+                    "type": "float",
+                    "value": 0
+                },
+                {
+                    "name": "extra_spawn_delay",
+                    "type": "float",
+                    "value": 0
+                },
+                {
+                    "name": "force_rarity",
+                    "type": "int",
+                    "value": -1
+                },
+                {
+                    "name": "max_rarity",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "mobs",
+                    "type": "string",
+                    "value": "ant_baby:1;ladybug:1"
+                },
+                {
+                    "name": "team",
+                    "type": "int",
+                    "value": 1
+                }
+            ],
+            "name": "spawn_mobs",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 5,
+            "members": [
+                {
+                    "name": "covers_everything",
+                    "type": "bool",
+                    "value": false
+                }
+            ],
+            "name": "tile",
+            "type": "class",
+            "useAs": [
+                "tile"
+            ]
+        },
+        {
+            "color": "#ff00ffff",
+            "drawFill": true,
+            "id": 1,
+            "members": [
+                {
+                    "name": "color",
+                    "type": "color",
+                    "value": "#ffffffff"
+                },
+                {
+                    "name": "enabled",
+                    "type": "bool",
+                    "value": true
+                },
+                {
+                    "name": "map",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "radius",
+                    "type": "float",
+                    "value": 100
+                },
+                {
+                    "name": "sub_area",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "warp_point",
+                    "type": "string",
+                    "value": ""
+                }
+            ],
+            "name": "warp",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        }
+    ]
+}

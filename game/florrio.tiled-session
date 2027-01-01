@@ -1,0 +1,260 @@
+{
+    "activeFile": "static/maps/ocean.tmj",
+    "expandedProjectPaths": [
+        "static/maps",
+        "static/maps/br"
+    ],
+    "file.lastUsedOpenFilter": "All Files (*)",
+    "fileStates": {
+        "static/maps/a.tmj": {
+            "expandedObjectLayers": [
+                2
+            ],
+            "scale": 0.03154296875,
+            "selectedLayer": 3,
+            "viewCenter": {
+                "x": 7672.074303405574,
+                "y": 7687.925696594428
+            }
+        },
+        "static/maps/ant_hell.tmj": {
+            "expandedObjectLayers": [
+                4
+            ],
+            "scale": 0.015625,
+            "selectedLayer": 7,
+            "viewCenter": {
+                "x": 33728,
+                "y": 31456
+            }
+        },
+        "static/maps/ant_hole1.tmj": {
+            "scale": 0.09735753676470588,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 2531.9046495161665,
+                "y": 4355.081425536936
+            }
+        },
+        "static/maps/ant_hole2.tmj": {
+            "scale": 0.09735753676470588,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 2531.9046495161665,
+                "y": 4355.081425536936
+            }
+        },
+        "static/maps/ant_hole3.tmj": {
+            "scale": 0.1655078125,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 1489.3556761859809,
+                "y": 2561.8126032570217
+            }
+        },
+        "static/maps/ant_hole4.tmj": {
+            "scale": 0.23643973214285713,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 1042.5489733301865,
+                "y": 1793.2688222799152
+            }
+        },
+        "static/maps/ant_hole5.tmj": {
+            "scale": 0.27584635416666664,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 893.6134057115885,
+                "y": 1537.087561954213
+            }
+        },
+        "static/maps/b.tmj": {
+            "expandedObjectLayers": [
+                3
+            ],
+            "scale": 0.05516927083333333,
+            "selectedLayer": 3,
+            "viewCenter": {
+                "x": 7685.437809771065,
+                "y": 7676.374793485957
+            }
+        },
+        "static/maps/battle_royale.tmj": {
+            "scale": 0.05516927083333333,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 7685.437809771065,
+                "y": 7676.374793485957
+            }
+        },
+        "static/maps/br/ant_hell.tmj": {
+            "scale": 0.05516927083333333,
+            "selectedLayer": 3,
+            "viewCenter": {
+                "x": 7685.437809771065,
+                "y": 7676.374793485957
+            }
+        },
+        "static/maps/br/hel.tmj": {
+            "scale": 0.041376953125,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 10247.250413028087,
+                "y": 10235.166391314611
+            }
+        },
+        "static/maps/br/main.tmj": {
+            "expandedObjectLayers": [
+                7
+            ],
+            "scale": 0.032452512254901957,
+            "selectedLayer": 9,
+            "viewCenter": {
+                "x": 16747.54779324994,
+                "y": 13065.24427661081
+            }
+        },
+        "static/maps/crystal_room.tmj": {
+            "scale": 0.23643973214285713,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 1535.2749586971918,
+                "y": 1791.1541184800567
+            }
+        },
+        "static/maps/desert.tmj": {
+            "scale": 0.015625,
+            "selectedLayer": 9,
+            "viewCenter": {
+                "x": 19616,
+                "y": 30976
+            }
+        },
+        "static/maps/factory.tmj": {
+            "scale": 0.018389756944444443,
+            "selectedLayer": 6,
+            "viewCenter": {
+                "x": 40266.981354732125,
+                "y": 34203.823459995285
+            }
+        },
+        "static/maps/garden.tmj": {
+            "scale": 0.0625,
+            "selectedLayer": 5,
+            "viewCenter": {
+                "x": 21112,
+                "y": 27552
+            }
+        },
+        "static/maps/hel.tmj": {
+            "expandedObjectLayers": [
+                7
+            ],
+            "scale": 0.018389756944444443,
+            "selectedLayer": 4,
+            "viewCenter": {
+                "x": 23056.313429313195,
+                "y": 23029.12438045787
+            }
+        },
+        "static/maps/jungle.tmj": {
+            "scale": 0.015625,
+            "selectedLayer": 2,
+            "viewCenter": {
+                "x": -391584,
+                "y": -64192
+            }
+        },
+        "static/maps/ocean.tmj": {
+            "scale": 0.125,
+            "selectedLayer": 2,
+            "viewCenter": {
+                "x": 6168,
+                "y": 46780
+            }
+        },
+        "static/maps/pvp1.tmj": {
+            "scale": 0.05516927083333333,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 4468.067028557942,
+                "y": 7685.437809771064
+            }
+        },
+        "static/maps/pvp2.tmj": {
+            "scale": 0.05516927083333333,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 4468.067028557942,
+                "y": 7685.437809771064
+            }
+        },
+        "static/maps/pvp3.tmj": {
+            "scale": 0.05516927083333333,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 4468.067028557942,
+                "y": 7685.437809771064
+            }
+        },
+        "static/maps/sewers.tmj": {
+            "expandedObjectLayers": [
+                7
+            ],
+            "scale": 0.018389756944444443,
+            "selectedLayer": 5,
+            "viewCenter": {
+                "x": 23056.313429313195,
+                "y": 23029.12438045787
+            }
+        },
+        "static/maps/training_grounds.tmj": {
+            "expandedObjectLayers": [
+                5
+            ],
+            "scale": 0.036779513888888886,
+            "selectedLayer": 4,
+            "viewCenter": {
+                "x": 7667.31177720085,
+                "y": 11514.562190228935
+            }
+        },
+        "static/maps/worm.tmj": {
+            "scale": 0.13792317708333332,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 1787.226811423177,
+                "y": 3074.175123908426
+            }
+        }
+    },
+    "openFiles": [
+        "static/maps/ant_hell.tmj",
+        "static/maps/b.tmj",
+        "static/maps/a.tmj",
+        "static/maps/training_grounds.tmj",
+        "static/maps/crystal_room.tmj",
+        "static/maps/battle_royale.tmj",
+        "static/maps/sewers.tmj",
+        "static/maps/factory.tmj",
+        "static/maps/hel.tmj",
+        "static/maps/br/hel.tmj",
+        "static/maps/br/ant_hell.tmj",
+        "static/maps/ocean.tmj"
+    ],
+    "project": "florrio.tiled-project",
+    "recentFiles": [
+        "static/maps/ant_hell.tmj",
+        "static/maps/b.tmj",
+        "static/maps/a.tmj",
+        "static/maps/training_grounds.tmj",
+        "static/maps/crystal_room.tmj",
+        "static/maps/battle_royale.tmj",
+        "static/maps/sewers.tmj",
+        "static/maps/factory.tmj",
+        "static/maps/hel.tmj",
+        "static/maps/br/hel.tmj",
+        "static/maps/br/ant_hell.tmj",
+        "static/maps/ocean.tmj"
+    ]
+}
